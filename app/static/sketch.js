@@ -305,6 +305,27 @@ function draw() {
       showInstructions(blockInstrs, 50);
     }
     
+    // Add any new levels that will be visible
+    const viewportBottomY = cameraY + height;
+    while (levels.length > 0) {
+      const lastLevel = levels[levels.length - 1];
+      const newY = lastLevel.y + levelSpacing;
+      if (newY > viewportBottomY) break;
+
+      const trial = trial_block.next_trial();
+      if (trial === undefined) break;
+
+      const modeIndex = lastLevel.modeIndex;
+      const modeInfo = checkForModeSwitch(modeIndex, E.params.modeSwitchRates[modeIndex]);
+
+      levels.push(new Level(
+        ++levelIndex, E.params.nSegments, levelWidth, levelHeight, trial,
+        levelStartX, newY, modeInfo.modeIndex,
+        E.params.modeRectColors[modeInfo.modeIndex], modeInfo.doModeSwitch,
+        nVisibleLevelsAhead === -1
+      ));
+    }
+
     resolvePlatformMotion(ball, levels.flatMap(level => level.slabs),
       {left: levelStartX, right: levelEndX});
 
@@ -312,14 +333,6 @@ function draw() {
     let maxIndexOfCompletedLevels = -1;
     for (let lvl of levels) {
       lvl.update();
-      lvl.render();
-
-      if (lvl.holeUsed > -1 && lvl.index > maxIndexOfCompletedLevels) {
-        maxIndexOfCompletedLevels = lvl.index;
-      }
-      if (lvl.index <= maxIndexOfCompletedLevels + nVisibleLevelsAhead + 1) {
-        lvl.isVisible = true;
-      }
 
       if (lvl.passedThrough(ball)) {
         levelIndex_disp++;
@@ -353,27 +366,22 @@ function draw() {
         // toggle mode when we pass through
         if (lvl.isModeSwitch) cameraMode = lvl.modeIndex; //int(!cameraMode);
       }
-    }
-  
-    // Remove levels that went off top and add new ones at bottom
-    if (levels.length > 0 && levels[0].y + levels[0].height - cameraY < -50) {
-      levels.shift();
-      
-      // Set params for new level
-      levelIndex++;
-      let trial = trial_block.next_trial();
-      if (trial !== undefined) {
-        let newY = levels[levels.length - 1].y + levelSpacing;
-        let modeIndex = levels[levels.length - 1].modeIndex;
-  
-        // Check for mode switch on this level
-        let modeInfo = checkForModeSwitch(modeIndex, E.params.modeSwitchRates[modeIndex]);
-        
-        // Create new level
-        let isVisible = nVisibleLevelsAhead === -1;
-        levels.push(new Level(levelIndex, E.params.nSegments, levelWidth, levelHeight, trial, levelStartX, newY, modeInfo.modeIndex, E.params.modeRectColors[modeInfo.modeIndex], modeInfo.doModeSwitch, isVisible));
+
+      if (lvl.holeUsed > -1) {
+        maxIndexOfCompletedLevels = Math.max(maxIndexOfCompletedLevels, lvl.index);
       }
+      if (nVisibleLevelsAhead === -1 ||
+          lvl.index <= maxIndexOfCompletedLevels + nVisibleLevelsAhead + 1) {
+        lvl.isVisible = true;
+      }
+      lvl.render();
     }
+  
+    // Remove all levels that went off top and add new ones at bottom
+    while (levels.length > 0 && levels[0].y + levels[0].height - cameraY < -50) {
+      levels.shift();
+    }
+
     if (trial_block.is_complete()) { // all levels have been completed
       if (!repeat_instructions){
         newGame(false);
