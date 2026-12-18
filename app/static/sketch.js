@@ -343,16 +343,15 @@ function draw() {
             // If they are on level 1 and didn't use hole 10, OR
             // if they are on level 4 and didn't use hole 4
           if (levelIndex_disp === 2) {
-                
             repeat_instructions = lvl.holeUsed !== 10;
           } 
-        } 
+        }
         if (E.block_index === 2){
           if (levelIndex_disp === 2){
             repeat_instructions = lvl.holeUsed !== 0;
           }
         }
-                if (E.block_index === 3){
+        if (E.block_index === 3){
           if (levelIndex_disp === 2){
             repeat_instructions = lvl.holeUsed !== 11;
           }

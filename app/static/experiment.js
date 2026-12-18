@@ -10,63 +10,27 @@ function getUrlParams() {
 function loadConfig() {
   // loads config named in url params
   // call inside preload
-
-  const defaults = {
-    participantId: 'unknown',
-    assignmentId: 'unknown',
-    projectId: 'unknown',
-    params_name: 'emu_research_params',
-    experiment: 'interleaved_experiment_600_blocks'
-  };
-
-  // Merge defaults with URL params
-  const urlParams = getUrlParams();
-  const finalParams = { ...defaults, ...urlParams };
-
-  // Safe destructuring with fallback defaults
   const {
     participantId = 'unknown',
-    assignmentId = 'unknown',
-    projectId = 'unknown',
-    experiment = 'default_experiment'
-  } = finalParams;
+    assignmentId,
+    projectId,
+    params_name: requestedParamsName,
+    experiment = 'interleaved_experiment_600_blocks'
+  } = getUrlParams();
 
-  // Create subject ID
-  let subject_id = participantId;
-  let isCloudStudy = 0;
-  if (assignmentId !== 'unknown') {
-    subject_id += '-' + assignmentId;
-    isCloudStudy += 1;
-  }
-  if (projectId !== 'unknown') {
-    subject_id += '-' + projectId;
-    isCloudStudy += 1;
-  }
+  const studyIds = [assignmentId, projectId].filter(id => id && id !== 'unknown');
+  const subject_id = [participantId, ...studyIds].join('-');
 
-  // If subject_id has assignmentId and projectId, this must be a CloudResearch study
-  let params_name = finalParams.params_name;
-  if (params_name === undefined) {
-    // n.b. we will get here if params_name was not passed in by url
-    if (isCloudStudy === 2) {
-      params_name = 'cloudresearch_params';
-    } else {
-      params_name = 'default_params';
-    }
-  }
+  // Both an assignment ID and a project ID identify a CloudResearch study.
+  const isCloudStudy = studyIds.length === 2;
+  const params_name = requestedParamsName ||
+    (isCloudStudy ? 'cloudresearch_params' : 'emu_research_params');
 
-  // Build path to params and experiment files
   const params_path = `configs/${params_name}.json`;
   const experiment_path = `configs/${experiment}.json`;
-  
-  // In preload(), loadJSON() returns the parsed JSON synchronously
   const params = loadJSON(`${params_path}?v=20261117i`);
   const block_configs = loadJSON(`${experiment_path}?v=20261117i`);
 
-  params.startCameraMode = 0;
-  params.modeSwitchRates = [0, 0];
-  for (const block of Object.values(block_configs)) {
-    block.params = {...block.params, startCameraMode: 0};
-  }
   return {subject_id, params_path, experiment_path, params, block_configs};
 }
 
