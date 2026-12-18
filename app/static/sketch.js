@@ -7,6 +7,7 @@ let nVisibleLevelsAhead = -1;
 
 let gravity;
 let ballAccel;      // acceleration added by pressing key
+let modeSwitchRates;
 let modeSwitchCooldown; // min levels per cameraMode
 let levelWidth;     // total width in pixels
 let levelHeight;   // vertical height of each level (i.e. vertical distance between platforms)
@@ -142,16 +143,14 @@ function newGame(restartGame = false, goBack = false, trialIndex = 0, gameOver =
   ball.vy = 0;
   cameraY = 0;
   cameraYTarget = 0;
-  modeSwitchCooldown = E.params.minLevelsPerMode;
-  
-  cameraMode = 0; // Follow mode for every block, including tutorials and retries.
-  if (cameraMode === undefined) {
-    cameraMode = E.params.startCameraMode;
-  }
+  const blockParams = trial_block.block_config.params ?? {};
+  cameraMode = blockParams.startCameraMode ?? 0;
+  modeSwitchRates = blockParams.modeSwitchRates ?? [0, 0];
+  modeSwitchCooldown = Math.max(0, (E.params.minLevelsPerMode ?? 0) - 1);
 
   scrollSpeed = initScrollSpeed;
 
-  nVisibleLevelsAhead = trial_block.block_config.params.nVisibleLevelsAhead;
+  nVisibleLevelsAhead = blockParams.nVisibleLevelsAhead;
   if (nVisibleLevelsAhead === undefined) nVisibleLevelsAhead = -1;
   
   // Create initial levels
@@ -167,13 +166,28 @@ function newGame(restartGame = false, goBack = false, trialIndex = 0, gameOver =
 
     let isVisible = true;
     if (nVisibleLevelsAhead > -1) isVisible = levelIndex-1 <= nVisibleLevelsAhead;
-    levels.push(new Level(levelIndex, E.params.nSegments, levelWidth, levelHeight, trial, levelStartX, y, cameraMode, E.params.modeRectColors[cameraMode], false, isVisible));
+    const previousLevel = levels[levels.length - 1];
+    const modeInfo = previousLevel
+      ? checkForModeSwitch(previousLevel.modeIndex)
+      : {modeIndex: cameraMode, doModeSwitch: false};
+
+    levels.push(new Level(
+      levelIndex, E.params.nSegments, levelWidth, levelHeight, trial,
+      levelStartX, y, modeInfo.modeIndex,
+      E.params.modeRectColors[modeInfo.modeIndex], modeInfo.doModeSwitch, isVisible
+    ));
     prevTrial = trial;
   }
 }
 
-function checkForModeSwitch(modeIndex, modeSwitchRate) {
-  return {modeIndex: 0, doModeSwitch: false};
+function checkForModeSwitch(modeIndex) {
+  if (modeSwitchCooldown > 0) {
+    modeSwitchCooldown--;
+  } else if (random() < modeSwitchRates[modeIndex]) {
+    modeSwitchCooldown = Math.max(0, (E.params.minLevelsPerMode ?? 0) - 1);
+    return {modeIndex: 1 - modeIndex, doModeSwitch: true};
+  }
+  return {modeIndex, doModeSwitch: false};
 }
 
 function decisionEvent(level) {
@@ -300,7 +314,7 @@ function draw() {
     /// END NEW CODE
 
     // Check for any block instructions
-    let blockInstrs = trial_block.block_config.params.instructions;
+    let blockInstrs = trial_block.block_config.params?.instructions;
     if (blockInstrs !== undefined && blockInstrs.length > 0) {
       showInstructions(blockInstrs, 50);
     }
@@ -315,8 +329,7 @@ function draw() {
       const trial = trial_block.next_trial();
       if (trial === undefined) break;
 
-      const modeIndex = lastLevel.modeIndex;
-      const modeInfo = checkForModeSwitch(modeIndex, E.params.modeSwitchRates[modeIndex]);
+      const modeInfo = checkForModeSwitch(lastLevel.modeIndex);
 
       levels.push(new Level(
         ++levelIndex, E.params.nSegments, levelWidth, levelHeight, trial,
@@ -343,15 +356,16 @@ function draw() {
             // If they are on level 1 and didn't use hole 10, OR
             // if they are on level 4 and didn't use hole 4
           if (levelIndex_disp === 2) {
+                
             repeat_instructions = lvl.holeUsed !== 10;
           } 
-        }
+        } 
         if (E.block_index === 2){
           if (levelIndex_disp === 2){
             repeat_instructions = lvl.holeUsed !== 0;
           }
         }
-        if (E.block_index === 3){
+                if (E.block_index === 3){
           if (levelIndex_disp === 2){
             repeat_instructions = lvl.holeUsed !== 11;
           }
@@ -539,7 +553,7 @@ function drawPauseScreen() {
       text("Game " + (E.block_index+1).toFixed(0) + " of " + Object.keys(E.block_configs).length.toFixed(0), width / 2, secondLineY + int(repeat_instructions)*15);
 
       // Check for any pre-block instructions
-      let blockInstrs = trial_block.block_config.params.pre_instructions;
+      let blockInstrs = trial_block.block_config.params?.pre_instructions;
       if (!blockInstrs) {
         blockInstrs = [];
       }
