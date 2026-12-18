@@ -38,7 +38,8 @@ const READY_MODE = 3;
 const COMPLETE_MODE = 4;
 const DRIFT_DEATH = 5;
 let gameMode = READY_MODE;
-repeat_instructions = false;
+let repeat_instructions = false;
+let showRetryMessage = false;
 
 // todo: track pause times
 
@@ -83,7 +84,8 @@ function setup() {
 
 function newGame(restartGame = false, goBack = false, trialIndex = 0, gameOver = false) {
   levelIndex_disp = 0;
-  //repeat_instructions = false;
+  repeat_instructions = false;
+  showRetryMessage = false;
   levelPassedThrough_disp = -1;
 
   if (trial_block !== undefined) {
@@ -351,24 +353,10 @@ function draw() {
         levelIndex_disp++;
         levelPassedThrough_disp = lvl.holeUsed;
 
-        // Check if we are in the first block
-        if (E.block_index === 1) {
-            // If they are on level 1 and didn't use hole 10, OR
-            // if they are on level 4 and didn't use hole 4
-          if (levelIndex_disp === 2) {
-                
-            repeat_instructions = lvl.holeUsed !== 10;
-          } 
-        } 
-        if (E.block_index === 2){
-          if (levelIndex_disp === 2){
-            repeat_instructions = lvl.holeUsed !== 0;
-          }
-        }
-                if (E.block_index === 3){
-          if (levelIndex_disp === 2){
-            repeat_instructions = lvl.holeUsed !== 11;
-          }
+        const levelNumber = lvl.trial.index + 1;
+        const requiredHole = trial_block.block_config.params?.requiredHoles?.[levelNumber];
+        if (requiredHole !== undefined && lvl.holeUsed !== requiredHole) {
+          repeat_instructions = true;
         }
 
         // trial_block.add_trial(lvl);
@@ -400,8 +388,8 @@ function draw() {
         newGame(false);
       } else{
         newGame(true, false);
+        showRetryMessage = true;
       }
-      //repeat_instructions = false;
     }
 
     // Render ball
@@ -541,7 +529,7 @@ function drawPauseScreen() {
       text("Welcome!", width / 2, firstLineY);
       showInstructions(welcomeInstrStrs, secondLineY);
     } else {
-      if (repeat_instructions){
+      if (showRetryMessage){
         text("Try Again", width / 2, firstLineY);
         textSize(24);
         text("Find The Shortest Possible Path", width / 2, (secondLineY+firstLineY)/2);
@@ -550,7 +538,7 @@ function drawPauseScreen() {
       }
       
       textSize(32);
-      text("Game " + (E.block_index+1).toFixed(0) + " of " + Object.keys(E.block_configs).length.toFixed(0), width / 2, secondLineY + int(repeat_instructions)*15);
+      text("Game " + (E.block_index+1).toFixed(0) + " of " + Object.keys(E.block_configs).length.toFixed(0), width / 2, secondLineY + int(showRetryMessage)*15);
 
       // Check for any pre-block instructions
       let blockInstrs = trial_block.block_config.params?.pre_instructions;

@@ -23,6 +23,7 @@
   },
   {
     "params": {
+      "requiredHoles": {"2": 10 },
       "pre_instructions": [
         "On this level, find the shortest possible path",
         "Sometimes you will have to look ahead to find the shortest overall path"
@@ -47,6 +48,7 @@
   },
   {
     "params": {
+      "requiredHoles": {"2": 0 },
       "pre_instructions": [
         "On this level, find the shortest possible path",
         "Sometimes you will have to look ahead to find the shortest overall path"
@@ -71,6 +73,7 @@
   },
   {
     "params": {
+      "requiredHoles": {"2": 11 },
       "pre_instructions": [
         "On this level, find the shortest possible path",
         "Sometimes you will have to look ahead to find the shortest overall path"

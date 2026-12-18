@@ -23,6 +23,7 @@
   },
   {
     "params": {
+      "requiredHoles": {"2": 10 },
       "pre_instructions": [
         "Sometimes, going to the closest hole will make you take longer to complete the level",
         "On this level, take the most effecient possible path",
@@ -49,6 +50,7 @@
   },
   {
     "params": {
+      "requiredHoles": {"2": 0 },
       "pre_instructions": [
         "Sometimes, going to the closest hole will make you take longer to complete the level",
         "On this level, take the most effecient possible path",
@@ -75,6 +77,7 @@
   },
   {
     "params": {
+      "requiredHoles": {"2": 11 },
       "pre_instructions": [
         "Sometimes, going to the closest hole will make you take longer to complete the level",
         "On this level, take the most effecient possible path",
