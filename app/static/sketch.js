@@ -3,6 +3,7 @@ let levelIndex = 0;
 let cameraY = 0;
 let cameraYTarget = 0;
 let cameraMode; // options: 0 = 'follow', 1 = 'drift'
+let nVisibleLevelsAhead = -1;
 
 let gravity;
 let ballAccel;      // acceleration added by pressing key
@@ -71,7 +72,7 @@ function setup() {
   deltaScrollSpeed = (maxScrollSpeed - initScrollSpeed) / (E.params.scrollSpeedSecsToMax * E.params.FPS);
 
   // set level spacing so that the same number of levels are visible
-  levelSpacing = height / (E.params.nLevelsVisible + 2);
+  levelSpacing = height / (E.params.nLevelsVisible);
 
   let gapSize = levelWidth / E.params.nSegments;
   ball = new Ball(levelWidth/2, 100, 0.1*gapSize);
@@ -149,6 +150,9 @@ function newGame(restartGame = false, goBack = false, trialIndex = 0, gameOver =
   }
 
   scrollSpeed = initScrollSpeed;
+
+  nVisibleLevelsAhead = trial_block.block_config.params.nVisibleLevelsAhead;
+  if (nVisibleLevelsAhead === undefined) nVisibleLevelsAhead = -1;
   
   // Create initial levels
   levels = [];
@@ -161,7 +165,9 @@ function newGame(restartGame = false, goBack = false, trialIndex = 0, gameOver =
     let y = (2 + i) * levelSpacing;
     levelIndex++;
 
-    levels.push(new Level(levelIndex, E.params.nSegments, levelWidth, levelHeight, trial, levelStartX, y, cameraMode, E.params.modeRectColors[cameraMode], false));
+    let isVisible = true;
+    if (nVisibleLevelsAhead > -1) isVisible = levelIndex-1 <= nVisibleLevelsAhead;
+    levels.push(new Level(levelIndex, E.params.nSegments, levelWidth, levelHeight, trial, levelStartX, y, cameraMode, E.params.modeRectColors[cameraMode], false, isVisible));
     prevTrial = trial;
   }
 }
@@ -299,11 +305,22 @@ function draw() {
       showInstructions(blockInstrs, 50);
     }
     
+    resolvePlatformMotion(ball, levels.flatMap(level => level.slabs),
+      {left: levelStartX, right: levelEndX});
+
     // Update and render levels
+    let maxIndexOfCompletedLevels = -1;
     for (let lvl of levels) {
       lvl.update();
       lvl.render();
-      lvl.collidesWith(ball);
+
+      if (lvl.holeUsed > -1 && lvl.index > maxIndexOfCompletedLevels) {
+        maxIndexOfCompletedLevels = lvl.index;
+      }
+      if (lvl.index <= maxIndexOfCompletedLevels + nVisibleLevelsAhead + 1) {
+        lvl.isVisible = true;
+      }
+
       if (lvl.passedThrough(ball)) {
         levelIndex_disp++;
         levelPassedThrough_disp = lvl.holeUsed;
@@ -339,7 +356,7 @@ function draw() {
     }
   
     // Remove levels that went off top and add new ones at bottom
-    if (levels.length > 0 && levels[0].y - cameraY < -50) {
+    if (levels.length > 0 && levels[0].y + levels[0].height - cameraY < -50) {
       levels.shift();
       
       // Set params for new level
@@ -353,7 +370,8 @@ function draw() {
         let modeInfo = checkForModeSwitch(modeIndex, E.params.modeSwitchRates[modeIndex]);
         
         // Create new level
-        levels.push(new Level(levelIndex, E.params.nSegments, levelWidth, levelHeight, trial, levelStartX, newY, modeInfo.modeIndex, E.params.modeRectColors[modeInfo.modeIndex], modeInfo.doModeSwitch));
+        let isVisible = nVisibleLevelsAhead === -1;
+        levels.push(new Level(levelIndex, E.params.nSegments, levelWidth, levelHeight, trial, levelStartX, newY, modeInfo.modeIndex, E.params.modeRectColors[modeInfo.modeIndex], modeInfo.doModeSwitch, isVisible));
       }
     }
     if (trial_block.is_complete()) { // all levels have been completed
